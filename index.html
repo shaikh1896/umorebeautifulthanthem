@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A garden for you</title>
+<meta name="claude:search" content="A romantic 3D flower garden with music and a short letter. The camera floats down into a field of roses, peonies and tulips, day turns to a moonlit night, the flowers glow and fireflies come out, then a note can be opened.">
+
+<script>
+/* ============================================================
+   CHANGE EVERYTHING PERSONAL HERE. Keep the quotes and commas.
+   ============================================================ */
+const GARDEN = {
+  title:    "For my love",                          // big words on the first screen
+  subtitle: "I grew you a garden that never fades.",
+  button:   "Step inside",
+
+  dayWords:   ["You love flowers,", "so I made you a whole field of them."],
+  nightWords: ["And when it gets dark,", "they glow for you."],
+
+  noteTitle: "My love,",
+  // each "..." is one paragraph of the note
+  note: [
+    "Real flowers last about a week. I wanted to give you some that stay.",
+    "So this field is yours. It never needs water, it never wilts, and it will be here on every day I can't bring you flowers myself.",
+    "Come back whenever you like. I love you."
+  ],
+  signature: "Yours, always",
+
+  song: "song.mp3",     // put your song next to this file with exactly this name
+  songStartsAt: 0       // seconds to skip at the start of the song
+};
+</script>
+
+<style>
+@font-face{font-family:Cormorant;src:url(font.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:Cormorant;src:url(font-italic.woff2) format("woff2");font-weight:500;font-style:italic;font-display:swap}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#d99a62;color:#fff;font:500 20px/1.45 Cormorant,Georgia,serif}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid #fff;outline-offset:4px}
+.words{position:fixed;left:0;right:0;top:13vh;padding:0 24px;text-align:center;pointer-events:none;text-shadow:0 1px 22px rgba(70,20,10,.55),0 0 3px rgba(70,20,10,.35)}
+.words p{margin:0;opacity:0;transform:translateY(10px);transition:opacity 1.4s,transform 1.4s}
+.words p.on{opacity:1;transform:none}
+.words p:first-child{font-size:clamp(34px,7vw,58px);line-height:1.1}
+.words p:last-child{font-size:clamp(22px,4.2vw,32px);font-style:italic;margin-top:8px}
+#gate{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:15vh 24px 0;text-align:center;transition:opacity 1s;text-shadow:0 1px 26px rgba(90,30,10,.6),0 0 3px rgba(90,30,10,.35);pointer-events:none}
+#gate h1{font-size:clamp(48px,11vw,92px);line-height:1;font-weight:500;margin:0;text-wrap:balance}
+#gate p{font-size:clamp(21px,4.4vw,28px);font-style:italic;margin:16px 0 34px;text-wrap:balance}
+#go{pointer-events:auto;background:#fff7ee;color:#7a1430;border-radius:40px;padding:13px 34px 15px;font-size:23px;box-shadow:0 10px 40px rgba(80,20,10,.35);text-shadow:none;transition:transform .3s}
+#go:hover{transform:scale(1.04)}#go[disabled]{opacity:.75;cursor:default;transform:none}
+#gate.off{opacity:0}.off #go{pointer-events:none}
+#bar{position:fixed;top:14px;right:14px;display:flex;gap:6px;opacity:0;pointer-events:none;transition:opacity 1s}
+#bar.on{opacity:.9;pointer-events:auto}
+#bar button{width:46px;height:46px;display:grid;place-items:center;border-radius:50%;background:rgba(30,12,24,.32)}
+#bar svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#open{position:fixed;left:50%;bottom:max(34px,6vh);translate:-50% 30px;width:172px;padding:0;opacity:0;pointer-events:none;transition:opacity 1.4s,translate 1.4s;text-shadow:0 1px 14px #000}
+#open.on{opacity:1;translate:-50% 0;pointer-events:auto}
+#open svg{display:block;width:132px;margin:0 auto 6px;filter:drop-shadow(0 8px 24px rgba(0,0,0,.5));animation:bob 4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-7px)}}
+#veil{position:fixed;inset:0;display:grid;place-items:center;padding:18px;background:rgba(12,8,28,.45);opacity:0;visibility:hidden;transition:opacity .7s,visibility .7s}
+#veil.on{opacity:1;visibility:visible}
+#paper{position:relative;width:min(460px,100%);max-height:88vh;overflow:auto;background:#fff9f1;color:#4a1c2c;padding:44px 36px 40px;border-radius:4px;box-shadow:0 30px 90px rgba(0,0,0,.55);transform:translateY(40px) scale(.96);transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+#veil.on #paper{transform:none}
+#paper h2{font-size:34px;line-height:1.1;font-weight:500;margin:0 0 18px;padding-right:44px}
+#paper p{font-size:21px;margin:0 0 15px}
+#sign{font-style:italic;font-size:26px!important;margin:0!important;padding-top:78px;max-width:58%}
+#posy{position:absolute;right:4px;bottom:-46px;width:122px;height:183px;pointer-events:none;transform:rotate(9deg)}
+#body{position:relative;overflow:hidden;margin:0 -36px -40px;padding:0 36px 40px}
+#close{position:absolute;top:10px;right:10px;width:46px;height:46px;font-size:30px;line-height:1;z-index:1}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="A field of flowers you can look around by dragging"></canvas>
+
+<div class="words" id="day"><p></p><p></p></div>
+<div class="words" id="night"><p></p><p></p></div>
+
+<div id="gate"><h1></h1><p></p><button id="go" disabled>Growing…</button></div>
+
+<div id="bar">
+  <button id="sky" aria-label="Switch between day and night"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg></button>
+  <button id="mute" aria-label="Turn the music off or on"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.500V5.500L7.500 9.500z"/><path id="waves" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg></button>
+</div>
+
+<button id="open"><svg viewBox="0 0 132 88"><rect x="1" y="1" width="130" height="86" rx="4" fill="#fff6ea"/><path d="M1 86 52 42M131 86 80 42" stroke="#dcc3ae" fill="none"/><path d="M2 2 66 54 130 2z" fill="#fffaf3" stroke="#dcc3ae"/><path d="M66 67c-9-7-15-12-15-19 0-9 11-11 15-3 4-8 15-6 15 3 0 7-6 12-15 19z" fill="#b01030"/></svg>There's a note for you</button>
+
+<div id="veil" role="dialog" aria-modal="true" aria-label="A note for you"><div id="paper"><button id="close" aria-label="Close the note">×</button><h2></h2><div id="body"><canvas id="posy" width="300" height="450"></canvas></div></div></div>
+
+<script src="three.min.js"></script>
+<script src="flowers.js"></script>
+<script src="music.js"></script>
+<script src="garden.js"></script>
+</body>
+</html>
